@@ -118,11 +118,22 @@ Repetir esto después de cada upgrade de OpenWA, en los 4 repos, **antes** de da
 
 ---
 
+## Verificación post-upgrade OpenWA v0.35.0 (2026-12-07)
+
+Detalle completo en `docs/upgrades/2026-12-07-v0.35.0-verification.md`.
+
+- Las 4 apps/repos pasan sus tests unitarios: **434 + 185 + 114 + 404 = 1137 tests, 0 fallos**; typecheck y build dry-run limpios en los 4.
+- Sesiones `ready` sin re-escanear QR: `La Guía de la Zona` (`laguia`), `Aureo Web` (`aureo`), `Maria`, `Ulises` y `Centro de la Visión Rosario`.
+- Tras el arranque, todas las entregas de webhook quedaron con `attempts = 0` / `state = dispatched` y `webhook_delivery_failures` quedó **vacío**: sin drift de `WEBHOOK_SECRET`.
+- 55 migraciones en `openwa.sqlite` (+5), `PRAGMA integrity_check = ok`, 15 índices sobre `messages` (antes 12).
+- `SQLITE_JOURNAL_MODE=DELETE` explícito: la DB de 15.7 GB **no** se convirtió a WAL; los backups en frío siguen siendo de un solo archivo.
+- ⚠️ **Gotcha nuevo:** `~/deploy-clean.sh` no exporta `DOCKER_HOST`. Lanzarlo con `env DOCKER_HOST=unix:///run/user/1000/docker.sock setsid nohup sh ./deploy-clean.sh`. Si falla, hace `down` y deja la versión vieja corriendo (producción no se cae, pero no se actualiza).
+
 ## Verificación post-upgrade OpenWA v0.31.0 (2026-11-21)
 
 - Las 4 apps/repos pasan sus tests unitarios: **434 + 183 + 114 + 357 = 1088 tests, 0 fallos, 0 warnings, 0 vulnerabilidades**.
 - Se probó la firma HMAC de los webhooks (`X-OpenWA-Signature`) de `laguiawa` y `aureo-bot` contra sus workers reales: el secreto correcto devuelve `200`, un secreto inventado (control) devuelve `401` — confirma que no hay drift de `WEBHOOK_SECRET` entre OpenWA y los workers.
-- Las 4 sesiones autenticadas (`laguia`, `aureo`, `matchmgt-google-106653513899703590968`, `matchmgt-1d08cb99`) volvieron a `ready` sin re-escanear QR tras el deploy.
+- Las 4 sesiones autenticadas (`laguia`, `aureo`, `matchmgt-google-106653513899703590968`, `matchmgt-1d08cb99`) volvieron a `ready` sin re-escanear QR tras el deploy. *(En v0.35.0 son 5: se sumaron `Maria` y `Ulises`.)*
 - 0 fallos nuevos en `webhook_delivery_failures`.
 - ⚠️ Queda pendiente: `stash@{0}` sin resolver en `matchmgt-api-worker` (ver sección arriba).
 
